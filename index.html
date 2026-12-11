@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>倉頡結構與取碼練習 — 互動工作紙小遊戲</title>
+<style>
+  :root {
+    --primary: #4f46e5;
+    --primary-hover: #4338ca;
+    --secondary: #0ea5e9;
+    --success: #10b981;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --card-bg: #ffffff;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: "Microsoft JhengHei", "PingFang HK", "Noto Sans TC", sans-serif;
+  }
+
+  body {
+    background: linear-gradient(135deg, #e0e7ff 0%, #f0f9ff 100%);
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 920px;
+    background: var(--card-bg);
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+
+  header {
+    background: linear-gradient(90deg, var(--primary), var(--secondary));
+    color: white;
+    padding: 18px 26px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  header h1 {
+    font-size: 1.4rem;
+    font-weight: 800;
+  }
+
+  .stats-bar {
+    display: flex;
+    gap: 14px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.2);
+    padding: 8px 16px;
+    border-radius: 999px;
+  }
+
+  .mode-tabs {
+    display: flex;
+    background: #f1f5f9;
+    padding: 8px;
+    gap: 8px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .mode-btn {
+    flex: 1;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-muted);
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .mode-btn.active {
+    background: white;
+    color: var(--primary);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+
+  .game-body {
+    padding: 24px;
+  }
+
+  .progress-container {
+    width: 100%;
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 99px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), var(--secondary));
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+
+  .question-grid {
+    display: grid;
+    grid-template-columns: 230px 1fr;
+    gap: 22px;
+    align-items: stretch;
+  }
+
+  @media (max-width: 720px) {
+    .question-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .char-card {
+    background: #f8fafc;
+    border: 2px solid #e2e8f0;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    position: relative;
+  }
+
+  .q-badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: #e0e7ff;
+    color: var(--primary);
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 99px;
+  }
+
+  .big-char {
+    font-size: 6.2rem;
+    font-weight: 900;
+    line-height: 1.1;
+    color: #0f172a;
+    margin: 18px 0 10px;
+    font-family: "PMingLiU", "MingLiU", "Songti TC", serif;
+  }
+
+  .part-tag {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .task-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .step-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 18px;
+  }
+
+  .step-title {
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--primary);
+    margin-bottom: 12px;
+  }
+
+  /* 第一部分：連體字 vs 分體字大按鈕 */
+  .type-choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .choice-btn {
+    padding: 22px 16px;
+    font-size: 1.2rem;
+    font-weight: 800;
+    border: 2px solid #cbd5e1;
+    border-radius: 14px;
+    background: white;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .choice-btn span.sub {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .choice-btn:hover:not(:disabled) {
+    border-color: var(--primary);
+    background: #f5f3ff;
+    transform: translateY(-2px);
+  }
+
+  .choice-btn.correct-choice {
+    border-color: var(--success);
+    background: #ecfdf5;
+    color: #065f46;
+  }
+
+  .choice-btn.wrong-choice {
+    border-color: var(--danger);
+    background: #fef2f2;
+    color: #991b1b;
+  }
+
+  /* 第二部分：步驟一 選擇字首、次字首、次字身 */
+  .decomp-options {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .decomp-opt-btn {
+    padding: 10px 14px;
+    border: 2px solid #cbd5e1;
+    border-radius: 10px;
+    background: white;
+    text-align: left;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .decomp-opt-btn:hover {
+    border-color: var(--primary);
+    background: #f8fafc;
+  }
+
+  .decomp-opt-btn.selected {
+    border-color: var(--primary);
+    background: #eef2ff;
+    color: var(--primary);
+  }
+
+  /* 拆解表格展示 */
+  .decomp-table {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .decomp-cell {
+    background: white;
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+  }
+
+  .decomp-cell .label {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+
+  .decomp-cell .part-val {
+    font-size: 1.15rem;
+    font-weight: 900;
+    color: var(--text-main);
+    margin: 4px 0;
+  }
+
+  .decomp-cell .code-val {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--primary);
+  }
+
+  /* 倉頡碼輸入區 */
+  .input-area {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .code-slots {
+    display: flex;
+    gap: 8px;
+  }
+
+  .slot {
+    width: 48px;
+    height: 54px;
+    border: 2px solid #cbd5e1;
+    border-radius: 10px;
+    background: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: var(--primary);
+  }
+
+  .slot.filled {
+    border-color: var(--primary);
+    background: #eef2ff;
+  }
+
+  .slot .en-sub {
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .action-btns {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 0.95rem;
+    transition: all 0.2s;
+  }
+
+  .btn-hint {
+    background: #fef3c7;
+    color: #b45309;
+  }
+
+  .btn-submit {
+    background: var(--primary);
+    color: white;
+  }
+
+  .btn-next {
+    background: var(--success);
+    color: white;
+    display: none;
+  }
+
+  .feedback-box {
+    margin-top: 12px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    display: none;
+  }
+
+  .feedback-box.correct {
+    display: block;
+    background: #ecfdf5;
+    border: 1px solid #6ee7b7;
+    color: #065f46;
+  }
+
+  .feedback-box.wrong {
+    display: block;
+    background: #fef2f2;
+    border: 1px solid #fca5a5;
+    color: #991b1b;
+  }
+
+  /* 虛擬鍵盤 */
+  .keyboard {
+    background: #f1f5f9;
+    padding: 16px;
+    border-radius: 16px;
+    margin-top: 18px;
+    user-select: none;
+  }
+
+  .kb-row {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .key {
+    background: white;
+    border: 1px solid #cbd5e1;
+    border-bottom: 3px solid #94a3b8;
+    border-radius: 8px;
+    min-width: 56px;
+    height: 50px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .key:hover {
+    border-color: var(--primary);
+    background: #f8fafc;
+  }
+
+  .key .cj-root {
+    font-size: 1.1rem;
+    font-weight: 800;
+  }
+
+  .key .en-key {
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+
+  .key.key-wide {
+    min-width: 86px;
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+
+  .key.key-danger {
+    background: #fee2e2;
+    color: #b91c1c;
+    border-color: #fca5a5;
+    border-bottom-color: #ef4444;
+  }
+
+  @media (max-width: 650px) {
+    .key { min-width: 30px; flex: 1; height: 44px; }
+    .key .cj-root { font-size: 0.95rem; }
+  }
+
+  .result-screen {
+    display: none;
+    text-align: center;
+    padding: 40px 20px;
+  }
+
+  .score-circle {
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    background: #eef2ff;
+    border: 6px solid var(--primary);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 20px auto;
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--primary);
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>📝 倉頡工作紙互動練習（連體/分體 ＆ 字首/字身）</h1>
+    <div class="stats-bar">
+      <span id="progress-text">題目：1 / 10</span>
+      <span>｜</span>
+      <span id="score-text">得分：0</span>
+    </div>
+  </header>
+
+  <div class="mode-tabs">
+    <button class="mode-btn active" onclick="switchMode(1)" id="tab-1">第一部分：連體字 vs 分體字 (10題)</button>
+    <button class="mode-btn" onclick="switchMode(2)" id="tab-2">第二部分：分拆字首字身 ＋ 倉頡碼 (10題)</button>
+    <button class="mode-btn" onclick="switchMode(0)" id="tab-0">🔥 全部 20 題順序挑戰</button>
+  </div>
+
+  <div class="game-body" id="game-view">
+    <div class="progress-container">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+
+    <div class="question-grid">
+      <div class="char-card">
+        <span class="q-badge" id="q-badge">第一部分</span>
+        <div class="big-char" id="target-char">事</div>
+        <div class="part-tag" id="part-desc">只需判斷連體字或分體字</div>
+      </div>
+
+      <!-- 第一部分面板：只需分連體字和分體字 -->
+      <div class="task-panel" id="panel-part1">
+        <div class="step-box">
+          <div class="step-title">📌 請判斷這個字屬於「連體字」還是「分體字」：</div>
+          <div class="type-choices">
+            <button class="choice-btn" id="btn-lianti" onclick="answerPart1('連體字')">
+              🔗 連體字
+              <span class="sub">筆畫互相交連、不可分割</span>
+            </button>
+            <button class="choice-btn" id="btn-fenti" onclick="answerPart1('分體字')">
+              ✂️ 分體字
+              <span class="sub">可分為「字首」與「字身」</span>
+            </button>
+          </div>
+          <div class="feedback-box" id="fb-part1"></div>
+          <div style="margin-top: 14px; text-align: right;">
+            <button class="btn btn-next" id="next-btn-p1" onclick="nextQuestion()">下一題 ➡️</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第二部分面板：先分字首、字身（次字首、次字身），再填倉頡碼 -->
+      <div class="task-panel" id="panel-part2" style="display: none;">
+        <div class="step-box">
+          <div class="step-title">📌 步驟一：請先選出正確的「字首、字身（次字首、次字身）」部件拆解</div>
+          <div class="decomp-options" id="decomp-options"></div>
+
+          <div class="decomp-table">
+            <div class="decomp-cell">
+              <div class="label">字首 (最多2碼)</div>
+              <div class="part-val" id="cell-head">？</div>
+              <div class="code-val" id="code-head"></div>
+            </div>
+            <div class="decomp-cell">
+              <div class="label">字身 / 次字首</div>
+              <div class="part-val" id="cell-subhead">？</div>
+              <div class="code-val" id="code-subhead"></div>
+            </div>
+            <div class="decomp-cell">
+              <div class="label">次字身 (如適用)</div>
+              <div class="part-val" id="cell-subbody">？</div>
+              <div class="code-val" id="code-subbody"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-box">
+          <div class="step-title">⌨️ 步驟二：根據上方部件，依序輸入對應的倉頡字母</div>
+          <div class="input-area">
+            <div class="code-slots" id="code-slots"></div>
+            <div class="action-btns">
+              <button class="btn btn-hint" onclick="showPart2Hint()">💡 部件碼提示</button>
+              <button class="btn btn-submit" id="submit-btn-p2" onclick="checkPart2Answer()">✅ 核對答案</button>
+              <button class="btn btn-next" id="next-btn-p2" onclick="nextQuestion()">下一題 ➡️</button>
+            </div>
+          </div>
+          <div class="feedback-box" id="fb-part2"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 虛擬鍵盤（只在第二部分顯示） -->
+    <div class="keyboard" id="keyboard-area" style="display: none;">
+      <div class="kb-row" id="kb-row-1"></div>
+      <div class="kb-row" id="kb-row-2"></div>
+      <div class="kb-row" id="kb-row-3"></div>
+    </div>
+  </div>
+
+  <!-- 結算畫面 -->
+  <div class="result-screen" id="result-view">
+    <h2>🎉 恭喜完成練習！</h2>
+    <p style="color: var(--text-muted); margin-top: 6px;">你已完成本部分的倉頡結構與取碼挑戰</p>
+    <div class="score-circle">
+      <div id="final-score">100</div>
+      <span style="font-size: 0.85rem; color: var(--text-muted);">總分</span>
+    </div>
+    <button class="btn btn-submit" onclick="restartGame()" style="padding: 12px 28px; font-size: 1.05rem;">🔄 再練一次</button>
+  </div>
+</div>
+
+<script>
+const CJ_MAP = {
+  Q: '手', W: '田', E: '水', R: '口', T: '廿', Y: '卜', U: '山', I: '戈', O: '人', P: '心',
+  A: '日', S: '尸', D: '木', F: '火', G: '土', H: '竹', J: '十', K: '大', L: '中',
+  Z: '重', X: '難', C: '金', V: '女', B: '月', N: '弓', M: '一'
+};
+
+const QUESTIONS = [
+  // 第一部分：只需分連體字與分體字（10題）
+  { part: 1, char: '事', type: '連體字', exp: '「事」中央一豎貫穿上下所有筆畫，互相交連不可分割，屬於【連體字】。' },
+  { part: 1, char: '林', type: '分體字', exp: '「林」為左右結構，可清晰分為左方字首「木」與右方字身「木」，屬於【分體字】。' },
+  { part: 1, char: '重', type: '連體字', exp: '「重」中央豎畫貫穿上下，筆畫交連不可分，屬於【連體字】。' },
+  { part: 1, char: '旦', type: '分體字', exp: '「旦」為上下結構，可分為上方字首「日」與下方字身「一」，屬於【分體字】。' },
+  { part: 1, char: '車', type: '連體字', exp: '「車」中央一豎貫穿上下橫畫與中間的「田」，筆畫相連，屬於【連體字】。' },
+  { part: 1, char: '回', type: '分體字', exp: '「回」為外內包含結構，外框「囗」為字首，內部「口」為字身，不相交連，屬於【分體字】。' },
+  { part: 1, char: '思', type: '分體字', exp: '「思」為上下結構，上方「田」為字首，下方「心」為字身，屬於【分體字】。' },
+  { part: 1, char: '本', type: '連體字', exp: '「本」的「木」與下方橫畫相交連，不可分割，屬於【連體字】。' },
+  { part: 1, char: '休', type: '分體字', exp: '「休」為左右結構，左方「亻」為字首，右方「木」為字身，屬於【分體字】。' },
+  { part: 1, char: '果', type: '連體字', exp: '「果」上方「田」與下方「木」共用中央豎畫，筆畫相連，屬於【連體字】。' },
+
+  // 第二部分：先分字首、字身（次字首、次字身），再填倉頡字母（10題）
+  {
+    part: 2, char: '晴', code: 'AQMB', cj: '日手一月',
+    head: '日', headCj: '日 (A)', subHead: '𦥯 (青上半)', subHeadCj: '手一 (QM)', subBody: '月', subBodyCj: '月 (B)',
+    options: [
+      { h: '日', sh: '𦥯 (青上半)', sb: '月', correct: true },
+      { h: '日𦥯', sh: '月', sb: '／', correct: false },
+      { h: '日', sh: '青 (整體)', sb: '／', correct: false }
+    ],
+    exp: '字首為左方「日」(日)；右方字身「青」再上下分為次字首「𦥯」(手一) 與次字身「月」(月)，合為「日手一月」。'
+  },
+  {
+    part: 2, char: '樹', code: 'DGRI', cj: '木土口戈',
+    head: '木', headCj: '木 (D)', subHead: '尌(左：士豆)', subHeadCj: '土口 (GR)', subBody: '寸', subBodyCj: '戈 (I)',
+    options: [
+      { h: '木', sh: '尌(左：士豆)', sb: '寸', correct: true },
+      { h: '木士', sh: '豆', sb: '寸', correct: false },
+      { h: '木尌(左)', sh: '寸', sb: '／', correct: false }
+    ],
+    exp: '字首為「木」(木)；字身「尌」左右分為次字首「士豆」(首尾碼：土口) 及次字身「寸」(戈)，合為「木土口戈」。'
+  },
+  {
+    part: 2, char: '語', code: 'YRMMR', cj: '卜口一一口',
+    head: '言', headCj: '卜口 (YR)', subHead: '五', subHeadCj: '一一 (MM)', subBody: '口', subBodyCj: '口 (R)',
+    options: [
+      { h: '言', sh: '五', sb: '口', correct: true },
+      { h: '亠', sh: '口五', sb: '口', correct: false },
+      { h: '言五', sh: '口', sb: '／', correct: false }
+    ],
+    exp: '字首為「言」(首尾碼：卜口)；字身「吾」上下分為次字首「五」(首尾碼：一一) 及次字身「口」(口)，合為「卜口一一口」。'
+  },
+  {
+    part: 2, char: '湖', code: 'EJRB', cj: '水十口月',
+    head: '氵', headCj: '水 (E)', subHead: '古', subHeadCj: '十口 (JR)', subBody: '月', subBodyCj: '月 (B)',
+    options: [
+      { h: '氵', sh: '古', sb: '月', correct: true },
+      { h: '氵古', sh: '月', sb: '／', correct: false },
+      { h: '氵', sh: '十', sb: '口月', correct: false }
+    ],
+    exp: '字首為「氵」(水)；字身「胡」左右分為次字首「古」(十口) 及次字身「月」(月)，合為「水十口月」。'
+  },
+  {
+    part: 2, char: '新', code: 'YDHL', cj: '卜木竹中',
+    head: '亲 (立木)', headCj: '卜木 (YD)', subHead: '斤 (整體字身)', subHeadCj: '竹中 (HL)', subBody: '／', subBodyCj: '無',
+    options: [
+      { h: '亲 (立木)', sh: '斤 (整體字身)', sb: '／', correct: true },
+      { h: '立', sh: '木', sb: '斤', correct: false },
+      { h: '立', sh: '木斤', sb: '／', correct: false }
+    ],
+    exp: '左右結構：字首為左方「亲」(首碼「卜」、尾碼「木」)；右方「斤」為連體字身(首碼「竹」、尾碼「中」)，合為「卜木竹中」。'
+  },
+  {
+    part: 2, char: '唱', code: 'RAA', cj: '口日日',
+    head: '口', headCj: '口 (R)', subHead: '日 (上)', subHeadCj: '日 (A)', subBody: '日 (下)', subBodyCj: '日 (A)',
+    options: [
+      { h: '口', sh: '日 (上)', sb: '日 (下)', correct: true },
+      { h: '口日', sh: '日', sb: '／', correct: false },
+      { h: '口', sh: '昌 (連體)', sb: '／', correct: false }
+    ],
+    exp: '字首為左方「口」(口)；右方字身「昌」上下分為次字首「日」(日) 及次字身「日」(日)，合為「口日日」。'
+  },
+  {
+    part: 2, char: '想', code: 'DBP', cj: '木月心',
+    head: '相 (木目)', headCj: '木月 (DB)', subHead: '心 (字身)', subHeadCj: '心 (P)', subBody: '／', subBodyCj: '無',
+    options: [
+      { h: '相 (木目)', sh: '心 (字身)', sb: '／', correct: true },
+      { h: '木', sh: '目', sb: '心', correct: false },
+      { h: '木', sh: '目心', sb: '／', correct: false }
+    ],
+    exp: '上下結構：上方「相」整體為字首（最多取2碼，首碼「木」、尾碼「月」）；下方「心」為字身（心），合為「木月心」。'
+  },
+  {
+    part: 2, char: '照', code: 'ARF', cj: '日口火',
+    head: '昭 (日召)', headCj: '日口 (AR)', subHead: '灬 (字身)', subHeadCj: '火 (F)', subBody: '／', subBodyCj: '無',
+    options: [
+      { h: '昭 (日召)', sh: '灬 (字身)', sb: '／', correct: true },
+      { h: '日', sh: '召', sb: '灬', correct: false },
+      { h: '日刀', sh: '口', sb: '灬', correct: false }
+    ],
+    exp: '上下結構：上方「昭」整體為字首（最多取2碼，首碼「日」、尾碼「口」）；下方「灬」為字身（火），合為「日口火」。'
+  },
+  {
+    part: 2, char: '部', code: 'YRNL', cj: '卜口弓中',
+    head: '立口', headCj: '卜口 (YR)', subHead: '阝 (整體字身)', subHeadCj: '弓中 (NL)', subBody: '／', subBodyCj: '無',
+    options: [
+      { h: '立口', sh: '阝 (整體字身)', sb: '／', correct: true },
+      { h: '立', sh: '口', sb: '阝', correct: false },
+      { h: '立', sh: '口阝', sb: '／', correct: false }
+    ],
+    exp: '左右結構：左方「立口」為字首（首碼「卜」、尾碼「口」）；右方「阝」為連體字身（首尾碼：弓中），合為「卜口弓中」。'
+  },
+  {
+    part: 2, char: '礎', code: 'MRDDO', cj: '一口木木人',
+    head: '石', headCj: '一口 (MR)', subHead: '林', subHeadCj: '木木 (DD)', subBody: '疋', subBodyCj: '人 (O)',
+    options: [
+      { h: '石', sh: '林', sb: '疋', correct: true },
+      { h: '石木', sh: '木', sb: '疋', correct: false },
+      { h: '石', sh: '楚 (整體)', sb: '／', correct: false }
+    ],
+    exp: '字首為「石」(一口)；字身「楚」上下分為次字首「林」(木木) 及次字身「疋」(只取尾碼：人)，合為「一口木木人」。'
+  }
+];
+
+let currentMode = 1;
+let activeList = [];
+let currentIndex = 0;
+let score = 0;
+let answered = false;
+let selectedDecompIdx = -1;
+let userInput = [];
+
+function initKeyboard() {
+  const row1 = ['Q','W','E','R','T','Y','U','I','O','P'];
+  const row2 = ['A','S','D','F','G','H','J','K','L'];
+  const row3 = ['Z','X','C','V','B','N','M'];
+
+  const renderRow = (keys, elId) => {
+    const container = document.getElementById(elId);
+    container.innerHTML = '';
+    keys.forEach(k => {
+      const btn = document.createElement('div');
+      btn.className = 'key';
+      btn.onclick = () => handleKeyInput(k);
+      btn.innerHTML = `<span class="cj-root">${CJ_MAP[k]}</span><span class="en-key">${k}</span>`;
+      container.appendChild(btn);
+    });
+  };
+
+  renderRow(row1, 'kb-row-1');
+  renderRow(row2, 'kb-row-2');
+  renderRow(row3, 'kb-row-3');
+
+  const row3El = document.getElementById('kb-row-3');
+  const backBtn = document.createElement('div');
+  backBtn.className = 'key key-wide';
+  backBtn.onclick = () => handleBackspace();
+  backBtn.innerHTML = '⌫ 退格';
+  row3El.appendChild(backBtn);
+
+  const clearBtn = document.createElement('div');
+  clearBtn.className = 'key key-wide key-danger';
+  clearBtn.onclick = () => clearInput();
+  clearBtn.innerHTML = '🗑️ 清除';
+  row3El.appendChild(clearBtn);
+}
+
+function switchMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`tab-${mode}`).classList.add('active');
+
+  if (mode === 1) activeList = QUESTIONS.filter(q => q.part === 1);
+  else if (mode === 2) activeList = QUESTIONS.filter(q => q.part === 2);
+  else activeList = [...QUESTIONS];
+
+  currentIndex = 0;
+  score = 0;
+  document.getElementById('game-view').style.display = 'block';
+  document.getElementById('result-view').style.display = 'none';
+  loadQuestion();
+}
+
+function loadQuestion() {
+  const q = activeList[currentIndex];
+  answered = false;
+  selectedDecompIdx = -1;
+  userInput = [];
+
+  document.getElementById('progress-text').innerText = `題目：${currentIndex + 1} / ${activeList.length}`;
+  document.getElementById('score-text').innerText = `得分：${score}`;
+  document.getElementById('progress-fill').style.width = `${(currentIndex / activeList.length) * 100}%`;
+  document.getElementById('target-char').innerText = q.char;
+
+  if (q.part === 1) {
+    document.getElementById('q-badge').innerText = '第一部分 (10題)';
+    document.getElementById('part-desc').innerText = '只需分連體字和分體字';
+    document.getElementById('panel-part1').style.display = 'flex';
+    document.getElementById('panel-part2').style.display = 'none';
+    document.getElementById('keyboard-area').style.display = 'none';
+
+    const b1 = document.getElementById('btn-lianti');
+    const b2 = document.getElementById('btn-fenti');
+    b1.className = 'choice-btn';
+    b2.className = 'choice-btn';
+    b1.disabled = false;
+    b2.disabled = false;
+
+    const fb1 = document.getElementById('fb-part1');
+    fb1.className = 'feedback-box';
+    fb1.style.display = 'none';
+    document.getElementById('next-btn-p1').style.display = 'none';
+  } else {
+    document.getElementById('q-badge').innerText = '第二部分 (10題)';
+    document.getElementById('part-desc').innerText = '先分字首字身，再寫倉頡字母';
+    document.getElementById('panel-part1').style.display = 'none';
+    document.getElementById('panel-part2').style.display = 'flex';
+    document.getElementById('keyboard-area').style.display = 'block';
+
+    // 渲染拆解選項
+    const optContainer = document.getElementById('decomp-options');
+    optContainer.innerHTML = '';
+    q.options.forEach((opt, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'decomp-opt-btn';
+      btn.onclick = () => selectDecompOption(idx);
+      btn.innerHTML = `
+        <span>選項 ${idx + 1}：字首【${opt.h}】｜字身/次字首【${opt.sh}】｜次字身【${opt.sb}】</span>
+        <span>👉 點擊選擇</span>
+      `;
+      optContainer.appendChild(btn);
+    });
+
+    document.getElementById('cell-head').innerText = '？';
+    document.getElementById('cell-subhead').innerText = '？';
+    document.getElementById('cell-subbody').innerText = '？';
+    document.getElementById('code-head').innerText = '';
+    document.getElementById('code-subhead').innerText = '';
+    document.getElementById('code-subbody').innerText = '';
+
+    document.getElementById('submit-btn-p2').style.display = 'inline-block';
+    document.getElementById('next-btn-p2').style.display = 'none';
+    const fb2 = document.getElementById('fb-part2');
+    fb2.className = 'feedback-box';
+    fb2.style.display = 'none';
+
+    renderSlots();
+  }
+}
+
+// 第一部分作答：只需點選連體字或分體字
+function answerPart1(choice) {
+  if (answered) return;
+  const q = activeList[currentIndex];
+  const fb = document.getElementById('fb-part1');
+  const bLianti = document.getElementById('btn-lianti');
+  const bFenti = document.getElementById('btn-fenti');
+
+  if (choice === q.type) {
+    answered = true;
+    score += 10;
+    document.getElementById('score-text').innerText = `得分：${score}`;
+    (choice === '連體字' ? bLianti : bFenti).classList.add('correct-choice');
+    fb.className = 'feedback-box correct';
+    fb.style.display = 'block';
+    fb.innerHTML = `✅ <strong>答對了！</strong> ${q.exp}`;
+    document.getElementById('next-btn-p1').style.display = 'inline-block';
+  } else {
+    (choice === '連體字' ? bLianti : bFenti).classList.add('wrong-choice');
+    fb.className = 'feedback-box wrong';
+    fb.style.display = 'block';
+    fb.innerHTML = `❌ <strong>再想一想！</strong> 觀察一下「${q.char}」的筆畫有沒有互相交連？請選擇另一個答案。`;
+  }
+}
+
+// 第二部分步驟一：選擇字首、次字首、次字身拆解
+function selectDecompOption(idx) {
+  if (answered) return;
+  const q = activeList[currentIndex];
+  selectedDecompIdx = idx;
+
+  const btns = document.querySelectorAll('.decomp-opt-btn');
+  btns.forEach((b, i) => b.classList.toggle('selected', i === idx));
+
+  const chosen = q.options[idx];
+  document.getElementById('cell-head').innerText = chosen.h;
+  document.getElementById('cell-subhead').innerText = chosen.sh;
+  document.getElementById('cell-subbody').innerText = chosen.sb;
+}
+
+function renderSlots() {
+  const container = document.getElementById('code-slots');
+  container.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    const slot = document.createElement('div');
+    const k = userInput[i];
+    slot.className = 'slot' + (k ? ' filled' : '');
+    if (k) {
+      slot.innerHTML = `<span>${CJ_MAP[k]}</span><span class="en-sub">${k}</span>`;
+    }
+    container.appendChild(slot);
+  }
+}
+
+function handleKeyInput(key) {
+  const q = activeList[currentIndex];
+  if (answered || q.part === 1) return;
+  if (userInput.length < 5 && CJ_MAP[key]) {
+    userInput.push(key);
+    renderSlots();
+  }
+}
+
+function handleBackspace() {
+  const q = activeList[currentIndex];
+  if (answered || q.part === 1) return;
+  userInput.pop();
+  renderSlots();
+}
+
+function clearInput() {
+  const q = activeList[currentIndex];
+  if (answered || q.part === 1) return;
+  userInput = [];
+  renderSlots();
+}
+
+function showPart2Hint() {
+  const q = activeList[currentIndex];
+  const fb = document.getElementById('fb-part2');
+  // 自動幫學生選中正確部件拆解並顯示各部件倉頡碼
+  const correctIdx = q.options.findIndex(o => o.correct);
+  selectDecompOption(correctIdx);
+
+  document.getElementById('code-head').innerText = q.headCj;
+  document.getElementById('code-subhead').innerText = q.subHeadCj;
+  document.getElementById('code-subbody').innerText = q.subBodyCj;
+
+  fb.className = 'feedback-box correct';
+  fb.style.display = 'block';
+  fb.innerHTML = `💡 <strong>提示已開啟：</strong>已為你標示「${q.char}」的正確部件拆解及各部分的倉頡碼，請照著輸入完整倉頡碼！`;
+}
+
+function checkPart2Answer() {
+  if (answered) return;
+  const q = activeList[currentIndex];
+  const fb = document.getElementById('fb-part2');
+
+  if (selectedDecompIdx === -1) {
+    fb.className = 'feedback-box wrong';
+    fb.style.display = 'block';
+    fb.innerHTML = '⚠️ 請先完成<strong>步驟一</strong>：點擊選擇正確的「字首、字身（次字首、次字身）」部件拆解！';
+    return;
+  }
+
+  const decompCorrect = q.options[selectedDecompIdx].correct;
+  if (!decompCorrect) {
+    fb.className = 'feedback-box wrong';
+    fb.style.display = 'block';
+    fb.innerHTML = '❌ <strong>步驟一的部件拆解不正確！</strong> 請記住：分體字需按最左或最上原則先分出「字首」，若字身可再分才分出「次字首」與「次字身」。請重新選擇步驟一！';
+    return;
+  }
+
+  const userCodeStr = userInput.join('');
+  if (userCodeStr.length === 0) {
+    fb.className = 'feedback-box wrong';
+    fb.style.display = 'block';
+    fb.innerHTML = '✅ 步驟一拆解正確！現在請在<strong>步驟二</strong>輸入對應的倉頡字母。';
+    return;
+  }
+
+  if (userCodeStr === q.code) {
+    answered = true;
+    score += 10;
+    document.getElementById('score-text').innerText = `得分：${score}`;
+    document.getElementById('code-head').innerText = q.headCj;
+    document.getElementById('code-subhead').innerText = q.subHeadCj;
+    document.getElementById('code-subbody').innerText = q.subBodyCj;
+
+    fb.className = 'feedback-box correct';
+    fb.style.display = 'block';
+    fb.innerHTML = `🎉 <strong>完全正確！</strong> 「${q.char}」的完整倉頡碼是 <strong>${q.cj} (${q.code})</strong>。<br>📖 <strong>拆碼解析：</strong>${q.exp}`;
+    document.getElementById('submit-btn-p2').style.display = 'none';
+    document.getElementById('next-btn-p2').style.display = 'inline-block';
+  } else {
+    fb.className = 'feedback-box wrong';
+    fb.style.display = 'block';
+    fb.innerHTML = `❌ 步驟一的部件拆對了，但<strong>倉頡字母輸入有誤</strong>（你輸入了：${userInput.map(k => CJ_MAP[k]).join('')}）。可點擊「💡 部件碼提示」查看各部分的取碼！`;
+  }
+}
+
+function nextQuestion() {
+  currentIndex++;
+  if (currentIndex < activeList.length) {
+    loadQuestion();
+  } else {
+    document.getElementById('progress-fill').style.width = '100%';
+    document.getElementById('game-view').style.display = 'none';
+    document.getElementById('result-view').style.display = 'block';
+    document.getElementById('final-score').innerText = `${score} / ${activeList.length * 10}`;
+  }
+}
+
+function restartGame() {
+  switchMode(currentMode);
+}
+
+document.addEventListener('keydown', (e) => {
+  const q = activeList[currentIndex];
+  if (!q) return;
+  const key = e.key.toUpperCase();
+  if (q.part === 2 && CJ_MAP[key] && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    handleKeyInput(key);
+  } else if (q.part === 2 && e.key === 'Backspace') {
+    e.preventDefault();
+    handleBackspace();
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (answered) nextQuestion();
+    else if (q.part === 2) checkPart2Answer();
+  }
+});
+
+initKeyboard();
+switchMode(1);
+</script>
+
+</body>
+</html>
